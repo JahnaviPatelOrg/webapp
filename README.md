@@ -1,16 +1,36 @@
-# Web Application - Health Check API
+# Image Upload API on AWS
 
-## Overview
-This is a cloud-native backend web application built using **Django** and **MySQL**.  
-It implements a **health check API (`/healthz`)** that records application status and ensures smooth operation.
+A Django REST API for uploading and managing images, deployed to AWS from code. Merging a pull request runs the tests, builds a new server image and rolls it out to an auto-scaling group.
 
-## Features
-- Uses **Python Django** as the backend framework.
-- Stores health check logs in a **MySQL database**.
-- Implements **RESTful API** following cloud-native requirements.
-- Supports only **HTTP GET** requests.
-- Returns **HTTP status codes** based on request validity and database availability.
-- Follows **MVC architecture** with an `.env` file for security.
+The AWS infrastructure is defined in a companion repository: [tf-aws-infra](https://github.com/JahnaviPatelOrg/tf-aws-infra).
+
+## API
+
+| Endpoint | Method | What it does |
+|---|---|---|
+| `/healthz` | GET | Checks the database connection and reports whether the app is healthy |
+| `/v1/file` | POST | Uploads an image to S3 and saves its details in MySQL |
+| `/v1/file/<image_id>` | GET | Returns an image's details |
+| `/v1/file/<image_id>` | DELETE | Deletes the image from S3 and its details from MySQL |
+
+## How it's deployed
+
+1. **Pull request:** GitHub Actions runs the Django tests against MySQL and validates the Packer template.
+2. **Merge:** the tests run again, then Packer builds an Ubuntu server image (AMI) with the app and the CloudWatch agent installed.
+3. **Rollout:** the workflow adds the new image to the EC2 launch template, then replaces the running servers a few at a time and waits for the rollout to finish.
+
+## AWS infrastructure (Terraform)
+
+- **Network:** a VPC with public and private subnets
+- **Traffic:** an application load balancer with HTTPS, and a Route 53 DNS record
+- **Compute:** an auto-scaling group of 3 to 5 EC2 instances that scales on CPU use
+- **Data:** a private, encrypted MySQL database on RDS, and an encrypted S3 bucket that moves older images to cheaper storage
+- **Secrets:** the database password in Secrets Manager, and KMS encryption keys that rotate every 90 days
+- **Monitoring:** JSON logs and StatsD metrics in CloudWatch
+
+## Tech stack
+
+Python, Django, MySQL, AWS, Terraform, Packer, GitHub Actions
 
 ---
 
@@ -29,7 +49,7 @@ Before setting up the project, ensure you have:
 
 ### **1. Clone the Repository**
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/webapp.git
+git clone https://github.com/JahnaviPatelOrg/webapp.git
 cd webapp
 ```
 
