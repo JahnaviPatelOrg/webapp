@@ -45,6 +45,26 @@ Before setting up the project, ensure you have:
 
 ---
 
+## Run with Docker
+
+With [Docker](https://docs.docker.com/get-docker/) installed, this starts the API and a MySQL 8.0 database. You don't need Python, MySQL or AWS keys.
+
+```bash
+git clone https://github.com/JahnaviPatelOrg/webapp.git
+cd webapp
+docker compose up --build
+```
+
+In a second terminal, check that it's running. You should see `200 OK`:
+
+```bash
+curl -i http://localhost:8000/healthz
+```
+
+Uploading and deleting images needs a real S3 bucket, so those two endpoints don't work in this setup. To stop the app and delete its database, run `docker compose down --volumes`.
+
+---
+
 ## **Installation & Setup**
 
 ### **1. Clone the Repository**

@@ -1,0 +1,39 @@
+name: Docker
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build and start the app
+        run: docker compose up --build --detach
+
+      - name: Check that /healthz answers
+        run: |
+          for attempt in $(seq 1 30); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/healthz || true)
+            echo "Attempt $attempt: $status"
+            if [ "$status" = "200" ]; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Run the tests inside the container
+        run: docker compose exec -T web python manage.py test
+
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs

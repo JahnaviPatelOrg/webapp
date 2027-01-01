@@ -1,0 +1,37 @@
+# Runs the API and a MySQL database on your own machine. No AWS keys needed.
+# The passwords below are for local use only.
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: webapp
+      MYSQL_ROOT_PASSWORD: local-only-password
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Keeps logs on the console instead of sending them to CloudWatch.
+      DJANGO_SETTINGS_MODULE: webapp.ci_settings
+      SECRET_KEY: local-only-secret-key
+      DB_NAME: webapp
+      DB_USER: root
+      DB_PASS: local-only-password
+      DB_HOST: db
+      DB_PORT: "3306"
+      S3_BUCKET_NAME: local-only-bucket
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "8000:8000"
+
+volumes:
+  db-data:
